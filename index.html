@@ -59,6 +59,10 @@
             <i data-lucide="landmark" class="w-4 h-4 shrink-0"></i>
             <span>Накопичений капітал</span>
           </button>
+          <button data-tab="goals" class="nav-tab tab-inactive w-full px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 transition text-left">
+            <i data-lucide="target" class="w-4 h-4 shrink-0"></i>
+            <span>Цілі та відкладення</span>
+          </button>
           <button data-tab="analytics" class="nav-tab tab-inactive w-full px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2.5 transition text-left">
             <i data-lucide="bar-chart-3" class="w-4 h-4 shrink-0"></i>
             <span>Аналітика по місяцях</span>
@@ -240,7 +244,12 @@
                   <p id="jar-uah-pct" class="text-xs text-slate-500">Накопичені вільні гривні (0% капіталу)</p>
                 </div>
               </div>
-              <div id="jar-uah-balance" class="text-2xl font-bold text-slate-900 text-right">0 ₴</div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <div id="jar-uah-balance" class="text-2xl font-bold text-slate-900 text-right">0 ₴</div>
+                <button id="btn-jar-uah-edit" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-amber-700 hover:bg-amber-100/80 transition" title="Змінити баланс (UAH)">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-3 gap-2 pt-2">
@@ -291,6 +300,58 @@
             <h3 class="text-sm font-bold text-slate-900">Останні рухи (поповнення, обміни, покупки)</h3>
             <div id="capital-history-list" class="space-y-2 max-h-64 overflow-y-auto"></div>
           </div>
+        </div>
+      </section>
+
+      <!-- TAB: SAVINGS GOALS -->
+      <section id="tab-goals" class="tab-panel hidden space-y-5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Цілі та відкладення</h2>
+            <p class="text-xs text-slate-500">Створюйте окремі цілі (авто, техніка, відпустка, подушка безпеки) та відкладайте на них гроші із зарплати або інших доходів</p>
+          </div>
+          <button id="btn-open-add-goal" type="button" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Додати ціль
+          </button>
+        </div>
+
+        <!-- 3 Summary KPIs -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+              <span>Накопичено на цілі</span>
+              <i data-lucide="piggy-bank" class="w-4 h-4 text-emerald-600"></i>
+            </div>
+            <div id="goals-total-saved" class="text-2xl font-bold text-emerald-700">0 ₴</div>
+            <div id="goals-overall-pct" class="text-xs text-slate-500 mt-1">0.0% від загальної мети</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+              <span>Загальна мета</span>
+              <i data-lucide="target" class="w-4 h-4 text-indigo-600"></i>
+            </div>
+            <div id="goals-total-target" class="text-2xl font-bold text-slate-900">0 ₴</div>
+            <div id="goals-total-left" class="text-xs text-slate-500 mt-1">Залишилось зібрати: 0 ₴</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+              <span>Кількість цілей</span>
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600"></i>
+            </div>
+            <div id="goals-count-summary" class="text-2xl font-bold text-slate-900">0</div>
+            <div id="goals-done-summary" class="text-xs text-slate-500 mt-1">Досягнуто: 0</div>
+          </div>
+        </div>
+
+        <!-- Goals Cards Grid -->
+        <div id="goals-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"></div>
+
+        <!-- Goals History -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">Останні операції по цілях</h3>
+          <div id="goals-history-list" class="space-y-2 max-h-60 overflow-y-auto"></div>
         </div>
       </section>
 
@@ -459,6 +520,35 @@
     </div>
   </div>
 
+  <!-- Modal: Edit Capital Balance (Manual correction / initial balance) -->
+  <div id="modal-edit-capital" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="edit-cap-title" class="text-base font-bold text-slate-900">Редагувати баланс</h3>
+        <button id="btn-close-edit-cap" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-edit-capital" class="space-y-3">
+        <input id="edit-cap-code" type="hidden" />
+        <div class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-600">
+          Поточний баланс: <strong id="edit-cap-current" class="text-slate-900">0</strong>
+        </div>
+        <div>
+          <label id="edit-cap-amount-label" class="block text-xs font-semibold text-slate-600 mb-1">Новий точний баланс</label>
+          <input id="edit-cap-amount" type="number" step="0.01" min="0" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold" />
+          <p class="text-[11px] text-slate-400 mt-1">Вкажіть фактичну суму, яка зараз є. Вільний залишок зарплати не зміниться.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Примітка (необов’язково)</label>
+          <input id="edit-cap-note" type="text" placeholder="Напр. початковий баланс або виправлення" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-edit-cap" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Скасувати</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">Зберегти</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Modal: Google Sheets Setup -->
   <div id="modal-gsheet" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
@@ -506,6 +596,83 @@
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" id="btn-cancel-edit-exp" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Скасувати</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">Зберегти зміни</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Goal -->
+  <div id="modal-goal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-goal-title" class="text-base font-bold text-slate-900">Нова ціль</h3>
+        <button id="btn-close-goal" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-goal" class="space-y-3">
+        <input id="goal-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Назва цілі</label>
+          <input id="goal-name" type="text" placeholder="Напр. Ноутбук, Відпустка, Подушка безпеки" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Цільова сума</label>
+            <input id="goal-target" type="number" step="0.01" min="0.01" placeholder="50000" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Валюта</label>
+            <select id="goal-currency" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Бажана дата (необов’язково)</label>
+            <input id="goal-deadline" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Примітка (необов’язково)</label>
+            <input id="goal-note" type="text" placeholder="Короткий опис" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-goal" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Скасувати</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold">Зберегти ціль</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Goal Operation (Add / Withdraw) -->
+  <div id="modal-goal-op" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="goal-op-title" class="text-base font-bold text-slate-900">Поповнити ціль</h3>
+        <button id="btn-close-goal-op" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-goal-op" class="space-y-3">
+        <input id="goal-op-id" type="hidden" />
+        <input id="goal-op-mode" type="hidden" />
+        <div id="goal-op-source-wrap" class="space-y-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Стаття надходження</label>
+            <select id="goal-op-source" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white font-semibold">
+              <option value="salary">Із зарплати / премії (спишеться з вільного залишку)</option>
+              <option value="other">Інший заробіток або подарунок (не чіпає ЗП)</option>
+            </select>
+          </div>
+          <div id="goal-op-free-hint" class="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-700"></div>
+        </div>
+        <div>
+          <label id="goal-op-amount-label" class="block text-xs font-semibold text-slate-600 mb-1">Сума</label>
+          <input id="goal-op-amount" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold" />
+        </div>
+        <div>
+          <label id="goal-op-note-label" class="block text-xs font-semibold text-slate-600 mb-1">Примітка</label>
+          <input id="goal-op-note" type="text" placeholder="Коментар" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-goal-op" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Скасувати</button>
+          <button type="submit" id="goal-op-submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Підтвердити</button>
         </div>
       </form>
     </div>
@@ -625,6 +792,14 @@ function doPost(e) {
     (data.capitalHistory || []).forEach(h => {
       capSheet.appendRow([h.date, h.type, h.text]);
     });
+
+    let goalsSheet = ss.getSheetByName('Цілі');
+    if (!goalsSheet) goalsSheet = ss.insertSheet('Цілі');
+    goalsSheet.clear();
+    goalsSheet.appendRow(['Назва цілі', 'Накопичено', 'Мета', 'Валюта', 'Дата', 'Примітка']);
+    (data.goals || []).forEach(g => {
+      goalsSheet.appendRow([g.name, g.saved || 0, g.target || 0, g.currency || 'UAH', g.deadline || '', g.note || '']);
+    });
   } catch (err) {}
 
   return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(ContentService.MimeType.JSON);
@@ -658,7 +833,9 @@ function doPost(e) {
         { code: 'USD', symbol: '$', rate: 41.50, amount: 0 },
         { code: 'EUR', symbol: '€', rate: 44.00, amount: 0 }
       ],
-      capitalHistory: []
+      capitalHistory: [],
+      goals: [],
+      goalsHistory: []
     };
 
     function loadState() {
@@ -770,8 +947,10 @@ function doPost(e) {
       const totalIncome = salary + bonus;
       const savedMonth = Math.max(0, Number(mData.savedThisMonth) || 0);
 
-      document.getElementById('input-salary').value = salary;
-      document.getElementById('input-bonus').value = bonus;
+      const salInput = document.getElementById('input-salary');
+      const bonInput = document.getElementById('input-bonus');
+      if (document.activeElement !== salInput) salInput.value = salary;
+      if (document.activeElement !== bonInput) bonInput.value = bonus;
 
       const totalExpenses = (mData.expenses || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
       const balance = totalIncome - totalExpenses - savedMonth;
@@ -790,6 +969,7 @@ function doPost(e) {
       renderExpenses(mData, totalIncome);
       renderBudgetChart(mData, totalIncome, savedMonth, balance);
       renderCapital();
+      renderGoals();
       renderAnalytics();
 
       const passLbl = document.getElementById('btn-password-label');
@@ -814,7 +994,7 @@ function doPost(e) {
               <input data-exp-amount="${exp.id}" type="number" min="0" step="10" value="${amt}" class="w-24 sm:w-28 px-2.5 py-1 rounded-lg border border-slate-300 text-sm font-semibold" />
             </td>
             <td class="py-2.5 px-2">
-              <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">${pct}%</span>
+              <span data-exp-pct="${exp.id}" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">${pct}%</span>
             </td>
             <td class="py-2.5 px-2 text-xs text-slate-500 hidden sm:table-cell">${exp.note || '—'}</td>
             <td class="py-2.5 pl-2 text-right whitespace-nowrap">
@@ -922,6 +1102,22 @@ function doPost(e) {
     }
 
     function renderCapital() {
+      const currencies = state.currencies || [];
+
+      // Render currency rates bar
+      document.getElementById('currencies-rates-bar').innerHTML = currencies.map(c => `
+        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
+          <span class="font-bold text-slate-800">1 ${c.code} (${c.symbol}) =</span>
+          <input data-cur-rate="${c.code}" type="number" step="0.05" min="0.01" value="${c.rate}" class="w-16 px-1.5 py-0.5 rounded-lg border border-slate-300 bg-white font-bold text-center text-slate-900" />
+          <span class="text-slate-500">₴</span>
+          ${currencies.length > 1 && Number(c.amount) === 0 ? `<button data-del-cur="${c.code}" class="text-slate-400 hover:text-rose-600 ml-1" title="Видалити валюту"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+        </div>
+      `).join('');
+
+      renderCapitalTotalsAndChart();
+    }
+
+    function renderCapitalTotalsAndChart() {
       const jarUah = Math.max(0, Number(state.jarUah) || 0);
       const currencies = state.currencies || [];
 
@@ -939,22 +1135,17 @@ function doPost(e) {
       document.getElementById('jar-fx-equiv').textContent = fmtMoney(fxTotalUah);
       document.getElementById('jar-fx-pct').textContent = `Усі валюти в перерахунку на ₴ (${fmtPct(fxTotalUah, totalCapitalUah)})`;
 
-      // Render currency rates bar
-      document.getElementById('currencies-rates-bar').innerHTML = currencies.map(c => `
-        <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs">
-          <span class="font-bold text-slate-800">1 ${c.code} (${c.symbol}) =</span>
-          <input data-cur-rate="${c.code}" type="number" step="0.05" min="0.01" value="${c.rate}" class="w-16 px-1.5 py-0.5 rounded-lg border border-slate-300 bg-white font-bold text-center text-slate-900" />
-          <span class="text-slate-500">₴</span>
-          ${currencies.length > 1 && Number(c.amount) === 0 ? `<button data-del-cur="${c.code}" class="text-slate-400 hover:text-rose-600 ml-1" title="Видалити валюту"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
-        </div>
-      `).join('');
-
       // Render FX balances inside Jar 2
       document.getElementById('jar-fx-list').innerHTML = currencies.map(c => {
         const equiv = (Number(c.amount) || 0) * (Number(c.rate) || 0);
         return `
           <div class="bg-white/90 border border-emerald-200/80 rounded-xl p-2.5">
-            <div class="text-[11px] font-bold text-slate-500">${c.code}</div>
+            <div class="flex items-center justify-between gap-1">
+              <div class="text-[11px] font-bold text-slate-500">${c.code}</div>
+              <button data-edit-fx="${c.code}" type="button" class="p-0.5 rounded text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition" title="Змінити баланс ${c.code}">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
             <div class="text-base font-bold text-emerald-700">${c.symbol}${Number(c.amount).toLocaleString('uk-UA')}</div>
             <div class="text-[11px] text-slate-400">≈ ${fmtMoney(equiv)}</div>
           </div>
@@ -1034,8 +1225,12 @@ function doPost(e) {
       document.getElementById('capital-history-list').innerHTML = hist.length === 0
         ? `<div class="text-xs text-slate-400">Операцій ще не було.</div>`
         : hist.map(h => {
-          const badge = h.type === 'exchange' ? 'bg-teal-50 text-teal-700 border-teal-200' : (h.type === 'buy' ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200');
-          const lbl = h.type === 'exchange' ? 'Обмін' : (h.type === 'buy' ? 'Покупка' : 'Поповнення');
+          const badge = h.type === 'exchange'
+            ? 'bg-teal-50 text-teal-700 border-teal-200'
+            : (h.type === 'buy'
+              ? 'bg-rose-50 text-rose-700 border-rose-200'
+              : (h.type === 'edit' ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'));
+          const lbl = h.type === 'exchange' ? 'Обмін' : (h.type === 'buy' ? 'Покупка' : (h.type === 'edit' ? 'Коригування' : 'Поповнення'));
           return `
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
               <div class="flex items-center gap-2.5">
@@ -1067,6 +1262,7 @@ function doPost(e) {
         });
         if (target === 'budget' && budgetChart) budgetChart.resize();
         if (target === 'capital' && capitalChart) capitalChart.resize();
+        if (target === 'goals' && window.lucide) lucide.createIcons();
         if (target === 'analytics' && monthlyChart) monthlyChart.resize();
       });
     });
@@ -1100,14 +1296,48 @@ function doPost(e) {
       saveState(); renderAll(); showToast(`Додано ${y} рік`);
     });
 
+    function updateBudgetSummaryOnly() {
+      const mData = getMonthData(state.currentMonth);
+      const salary = Math.max(0, Number(mData.salary) || 0);
+      const bonus = Math.max(0, Number(mData.bonus) || 0);
+      const totalIncome = salary + bonus;
+      const savedMonth = Math.max(0, Number(mData.savedThisMonth) || 0);
+      const totalExpenses = (mData.expenses || []).reduce((s, x) => s + (Number(x.amount) || 0), 0);
+      const balance = totalIncome - totalExpenses - savedMonth;
+
+      document.getElementById('kpi-expenses').textContent = fmtMoney(totalExpenses);
+      document.getElementById('kpi-expenses-pct').textContent = `${fmtPct(totalExpenses, totalIncome)} від доходу`;
+
+      const balEl = document.getElementById('kpi-balance');
+      balEl.textContent = fmtMoney(balance);
+      balEl.className = `text-2xl font-bold ${balance < 0 ? 'text-rose-600' : 'text-slate-900'}`;
+      document.getElementById('kpi-balance-pct').textContent = `${fmtPct(Math.max(0, balance), totalIncome)} від доходу • Відкладено: ${fmtMoney(savedMonth)} (${fmtPct(savedMonth, totalIncome)})`;
+
+      document.getElementById('sidebar-saved-month').textContent = `${fmtMoney(savedMonth)} (${fmtPct(savedMonth, totalIncome)})`;
+      document.getElementById('sidebar-total-income').textContent = `Дохід разом: ${fmtMoney(totalIncome)}`;
+
+      // Update % badges in place without replacing focused input elements
+      (mData.expenses || []).forEach(exp => {
+        const badge = document.querySelector(`[data-exp-pct="${exp.id}"]`);
+        if (badge) {
+          const amt = Number(exp.amount) || 0;
+          const pct = totalIncome > 0 ? ((amt / totalIncome) * 100).toFixed(1) : '0.0';
+          badge.textContent = `${pct}%`;
+        }
+      });
+
+      renderBudgetChart(mData, totalIncome, savedMonth, balance);
+      renderAnalytics();
+    }
+
     document.getElementById('input-salary').addEventListener('input', (e) => {
       getMonthData(state.currentMonth).salary = Math.max(0, Number(e.target.value) || 0);
-      saveState(); renderAll();
+      saveState(); updateBudgetSummaryOnly();
     });
 
     document.getElementById('input-bonus').addEventListener('input', (e) => {
       getMonthData(state.currentMonth).bonus = Math.max(0, Number(e.target.value) || 0);
-      saveState(); renderAll();
+      saveState(); updateBudgetSummaryOnly();
     });
 
     // Expenses
@@ -1139,10 +1369,19 @@ function doPost(e) {
     document.addEventListener('input', (e) => {
       if (e.target.dataset.expAmount) {
         const item = getMonthData(state.currentMonth).expenses.find(x => x.id === e.target.dataset.expAmount);
-        if (item) { item.amount = Math.max(0, Number(e.target.value) || 0); saveState(); renderAll(); }
+        if (item) {
+          item.amount = Math.max(0, Number(e.target.value) || 0);
+          saveState();
+          updateBudgetSummaryOnly();
+        }
       } else if (e.target.dataset.curRate) {
         const cur = state.currencies.find(c => c.code === e.target.dataset.curRate);
-        if (cur) { cur.rate = Math.max(0.01, Number(e.target.value) || 0.01); saveState(); renderCapital(); }
+        if (cur) {
+          cur.rate = Math.max(0.01, Number(e.target.value) || 0.01);
+          saveState();
+          renderCapitalTotalsAndChart();
+          renderGoals();
+        }
       }
     });
 
@@ -1391,6 +1630,391 @@ function doPost(e) {
 
       toggleModal('modal-cap-op', false);
       saveState(); renderAll(); showToast('Операцію виконано');
+    });
+
+    // Edit Capital Balance (manual correction / starting balance)
+    function openEditCapital(code) {
+      const codeInput = document.getElementById('edit-cap-code');
+      const titleEl = document.getElementById('edit-cap-title');
+      const currentEl = document.getElementById('edit-cap-current');
+      const labelEl = document.getElementById('edit-cap-amount-label');
+      const amountInput = document.getElementById('edit-cap-amount');
+      const noteInput = document.getElementById('edit-cap-note');
+      codeInput.value = code;
+      noteInput.value = '';
+
+      if (code === 'UAH') {
+        const curVal = Math.max(0, Number(state.jarUah) || 0);
+        titleEl.textContent = 'Змінити «Банку загальна (UAH)»';
+        currentEl.textContent = fmtMoney(curVal);
+        labelEl.textContent = 'Новий баланс (₴)';
+        amountInput.value = curVal;
+      } else {
+        const cur = (state.currencies || []).find(c => c.code === code);
+        if (!cur) return;
+        const curVal = Math.max(0, Number(cur.amount) || 0);
+        titleEl.textContent = `Змінити баланс ${cur.code} (${cur.symbol})`;
+        currentEl.textContent = `${cur.symbol}${curVal.toLocaleString('uk-UA', { maximumFractionDigits: 2 })}`;
+        labelEl.textContent = `Новий баланс (${cur.code})`;
+        amountInput.value = curVal;
+      }
+      toggleModal('modal-edit-capital', true);
+      setTimeout(() => { amountInput.focus(); amountInput.select(); }, 50);
+    }
+
+    document.getElementById('btn-jar-uah-edit').addEventListener('click', () => openEditCapital('UAH'));
+    document.getElementById('btn-close-edit-cap').addEventListener('click', () => toggleModal('modal-edit-capital', false));
+    document.getElementById('btn-cancel-edit-cap').addEventListener('click', () => toggleModal('modal-edit-capital', false));
+
+    document.addEventListener('click', (e) => {
+      const editFx = e.target.closest('[data-edit-fx]');
+      if (editFx) openEditCapital(editFx.dataset.editFx);
+    });
+
+    document.getElementById('form-edit-capital').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = document.getElementById('edit-cap-code').value;
+      const newVal = Math.max(0, Math.round((Number(document.getElementById('edit-cap-amount').value) || 0) * 100) / 100);
+      const note = document.getElementById('edit-cap-note').value.trim();
+      const today = new Date().toISOString().slice(0, 10);
+      if (!state.capitalHistory) state.capitalHistory = [];
+
+      if (code === 'UAH') {
+        const oldVal = Math.max(0, Number(state.jarUah) || 0);
+        state.jarUah = newVal;
+        state.capitalHistory.unshift({
+          id: 'ch' + Date.now(),
+          type: 'edit',
+          date: today,
+          text: `Банка загальна: ${fmtMoney(oldVal)} → ${fmtMoney(newVal)}${note ? ' — ' + note : ''}`
+        });
+      } else {
+        const cur = (state.currencies || []).find(c => c.code === code);
+        if (!cur) return;
+        const oldVal = Math.max(0, Number(cur.amount) || 0);
+        cur.amount = newVal;
+        state.capitalHistory.unshift({
+          id: 'ch' + Date.now(),
+          type: 'edit',
+          date: today,
+          text: `Банка ${cur.code}: ${cur.symbol}${oldVal} → ${cur.symbol}${newVal}${note ? ' — ' + note : ''}`
+        });
+      }
+
+      toggleModal('modal-edit-capital', false);
+      saveState(); renderAll();
+      showToast('Баланс капіталу оновлено');
+    });
+
+    // Savings Goals
+    function getCurrencyRate(code) {
+      if (!code || code === 'UAH') return 1;
+      const cur = (state.currencies || []).find(c => c.code === code);
+      return cur ? Math.max(0.01, Number(cur.rate) || 1) : 1;
+    }
+
+    function getCurrencySymbol(code) {
+      if (!code || code === 'UAH') return '₴';
+      const cur = (state.currencies || []).find(c => c.code === code);
+      return cur ? cur.symbol : code;
+    }
+
+    function fmtGoalMoney(amount, code) {
+      const val = Number(amount) || 0;
+      const sym = getCurrencySymbol(code);
+      if (!code || code === 'UAH') return `${Math.round(val).toLocaleString('uk-UA')} ₴`;
+      return `${sym}${val.toLocaleString('uk-UA', { maximumFractionDigits: 2 })}`;
+    }
+
+    function renderGoals() {
+      const goals = state.goals || [];
+      let totalSavedUah = 0;
+      let totalTargetUah = 0;
+      let doneCount = 0;
+
+      goals.forEach(g => {
+        const rate = getCurrencyRate(g.currency);
+        const saved = Math.max(0, Number(g.saved) || 0);
+        const target = Math.max(0, Number(g.target) || 0);
+        totalSavedUah += saved * rate;
+        totalTargetUah += target * rate;
+        if (target > 0 && saved >= target) doneCount++;
+      });
+
+      const leftUah = Math.max(0, totalTargetUah - totalSavedUah);
+      document.getElementById('goals-total-saved').textContent = fmtMoney(totalSavedUah);
+      document.getElementById('goals-overall-pct').textContent = `${fmtPct(totalSavedUah, totalTargetUah)} від загальної мети`;
+      document.getElementById('goals-total-target').textContent = fmtMoney(totalTargetUah);
+      document.getElementById('goals-total-left').textContent = `Залишилось зібрати: ${fmtMoney(leftUah)}`;
+      document.getElementById('goals-count-summary').textContent = String(goals.length);
+      document.getElementById('goals-done-summary').textContent = `Досягнуто: ${doneCount}`;
+
+      const grid = document.getElementById('goals-grid');
+      if (goals.length === 0) {
+        grid.innerHTML = `
+          <div class="md:col-span-2 xl:col-span-3 bg-white rounded-2xl p-8 border border-dashed border-slate-300 text-center space-y-2">
+            <div class="text-3xl">🎯</div>
+            <div class="text-sm font-bold text-slate-800">Цілей ще немає</div>
+            <div class="text-xs text-slate-500">Натисніть «+ Додати ціль» вище, щоб створити першу фінансову ціль і почати відкладати.</div>
+          </div>`;
+      } else {
+        grid.innerHTML = goals.map(g => {
+          const saved = Math.max(0, Number(g.saved) || 0);
+          const target = Math.max(0.01, Number(g.target) || 0);
+          const pctNum = Math.min(100, (saved / target) * 100);
+          const isDone = saved >= target;
+          const remaining = Math.max(0, target - saved);
+          const rate = getCurrencyRate(g.currency);
+          const equivNote = g.currency && g.currency !== 'UAH'
+            ? `<div class="text-[11px] text-slate-400">≈ ${fmtMoney(saved * rate)} з ${fmtMoney(target * rate)}</div>`
+            : '';
+
+          return `
+            <div class="bg-white rounded-2xl p-5 border ${isDone ? 'border-emerald-300 bg-gradient-to-br from-emerald-50/70 to-white' : 'border-slate-200/80'} shadow-sm flex flex-col justify-between space-y-4">
+              <div class="space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h3 class="text-base font-bold text-slate-900">${g.name}</h3>
+                      ${isDone ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Досягнуто</span>' : ''}
+                    </div>
+                    ${g.deadline ? `<div class="text-[11px] text-slate-500 mt-0.5">Мета до: <span class="font-semibold">${g.deadline}</span></div>` : ''}
+                    ${g.note ? `<div class="text-xs text-slate-500 mt-0.5">${g.note}</div>` : ''}
+                  </div>
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button data-edit-goal="${g.id}" class="text-slate-400 hover:text-teal-600 p-1 transition" title="Редагувати ціль">
+                      <i data-lucide="pencil" class="w-4 h-4"></i>
+                    </button>
+                    <button data-del-goal="${g.id}" class="text-slate-400 hover:text-rose-600 p-1 transition" title="Видалити ціль">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="pt-1 space-y-1.5">
+                  <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-xl font-bold ${isDone ? 'text-emerald-700' : 'text-slate-900'}">${fmtGoalMoney(saved, g.currency)}</span>
+                    <span class="text-xs font-semibold text-slate-500">з ${fmtGoalMoney(target, g.currency)}</span>
+                  </div>
+                  ${equivNote}
+                  <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full transition-all ${isDone ? 'bg-emerald-500' : 'bg-teal-600'}" style="width:${pctNum.toFixed(1)}%"></div>
+                  </div>
+                  <div class="flex items-center justify-between text-[11px]">
+                    <span class="font-bold ${isDone ? 'text-emerald-700' : 'text-teal-700'}">${pctNum.toFixed(1)}%</span>
+                    <span class="text-slate-500">${isDone ? 'Ціль повністю зібрано!' : 'Ще потрібно: ' + fmtGoalMoney(remaining, g.currency)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button data-goal-add="${g.id}" type="button" class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">+ Поповнити</button>
+                <button data-goal-withdraw="${g.id}" type="button" class="py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">− Зняти</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const hist = state.goalsHistory || [];
+      document.getElementById('goals-history-list').innerHTML = hist.length === 0
+        ? `<div class="text-xs text-slate-400">Операцій по цілях ще не було.</div>`
+        : hist.map(h => {
+          const isAdd = h.type === 'add';
+          const badge = isAdd ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200';
+          const lbl = isAdd ? 'Поповнення' : 'Зняття';
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+              <div class="flex items-center gap-2.5">
+                <span class="px-2 py-0.5 rounded-full font-semibold border ${badge}">${lbl}</span>
+                <span class="font-medium text-slate-800">${h.text}</span>
+              </div>
+              <span class="text-slate-400 shrink-0">${h.date}</span>
+            </div>
+          `;
+        }).join('');
+    }
+
+    function populateGoalCurrencySelect(selected) {
+      const sel = document.getElementById('goal-currency');
+      const opts = [{ code: 'UAH', symbol: '₴' }, ...(state.currencies || [])];
+      sel.innerHTML = opts.map(c => `<option value="${c.code}" ${c.code === (selected || 'UAH') ? 'selected' : ''}>${c.code} (${c.symbol})</option>`).join('');
+    }
+
+    function updateGoalOpFreeHint() {
+      const mode = document.getElementById('goal-op-mode').value;
+      const sourceWrap = document.getElementById('goal-op-source-wrap');
+      const hintEl = document.getElementById('goal-op-free-hint');
+      const noteEl = document.getElementById('goal-op-note');
+      const noteLbl = document.getElementById('goal-op-note-label');
+      if (mode !== 'add') {
+        sourceWrap.classList.add('hidden');
+        noteLbl.textContent = 'На що зняли / причина (необов’язково)';
+        noteEl.placeholder = 'Напр. покупка досягнутої цілі або переказ';
+        noteEl.required = false;
+        return;
+      }
+      sourceWrap.classList.remove('hidden');
+      const source = document.getElementById('goal-op-source').value;
+      const goal = (state.goals || []).find(g => g.id === document.getElementById('goal-op-id').value);
+      const amt = Math.max(0, Number(document.getElementById('goal-op-amount').value) || 0);
+      if (source === 'salary') {
+        const info = getFreeBalanceInfo();
+        const rate = goal ? getCurrencyRate(goal.currency) : 1;
+        const deductUah = amt * rate;
+        const after = info.free - deductUah;
+        hintEl.classList.remove('hidden');
+        hintEl.innerHTML = `Вільний залишок (${state.currentMonth}): <strong>${fmtMoney(info.free)}</strong> → залишиться <strong class="${after < 0 ? 'text-rose-600' : 'text-teal-700'}">${fmtMoney(after)} (${fmtPct(Math.max(0, after), info.totalIncome)})</strong>`;
+        noteLbl.textContent = 'Примітка (необов’язково)';
+        noteEl.placeholder = 'Напр. із зарплати / премії';
+        noteEl.required = false;
+      } else {
+        hintEl.classList.add('hidden');
+        noteLbl.textContent = 'Звідки надходження (коментар)';
+        noteEl.placeholder = 'Напр. подарунок, підробіток';
+        noteEl.required = true;
+      }
+    }
+
+    document.getElementById('btn-open-add-goal').addEventListener('click', () => {
+      document.getElementById('form-goal').reset();
+      document.getElementById('goal-id').value = '';
+      document.getElementById('modal-goal-title').textContent = 'Нова ціль';
+      populateGoalCurrencySelect('UAH');
+      toggleModal('modal-goal', true);
+    });
+    document.getElementById('btn-close-goal').addEventListener('click', () => toggleModal('modal-goal', false));
+    document.getElementById('btn-cancel-goal').addEventListener('click', () => toggleModal('modal-goal', false));
+
+    document.getElementById('form-goal').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.goals) state.goals = [];
+      const id = document.getElementById('goal-id').value;
+      const name = document.getElementById('goal-name').value.trim();
+      const target = Math.max(0.01, Number(document.getElementById('goal-target').value) || 0);
+      const currency = document.getElementById('goal-currency').value || 'UAH';
+      const deadline = document.getElementById('goal-deadline').value || '';
+      const note = document.getElementById('goal-note').value.trim();
+      if (!name) return;
+
+      if (id) {
+        const g = state.goals.find(x => x.id === id);
+        if (g) {
+          g.name = name; g.target = target; g.currency = currency; g.deadline = deadline; g.note = note;
+        }
+        showToast('Ціль оновлено');
+      } else {
+        state.goals.push({ id: 'g' + Date.now(), name, target, saved: 0, currency, deadline, note });
+        showToast('Ціль додано');
+      }
+      toggleModal('modal-goal', false);
+      saveState(); renderAll();
+    });
+
+    document.getElementById('btn-close-goal-op').addEventListener('click', () => toggleModal('modal-goal-op', false));
+    document.getElementById('btn-cancel-goal-op').addEventListener('click', () => toggleModal('modal-goal-op', false));
+    document.getElementById('goal-op-source').addEventListener('change', updateGoalOpFreeHint);
+    document.getElementById('goal-op-amount').addEventListener('input', updateGoalOpFreeHint);
+
+    document.getElementById('form-goal-op').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('goal-op-id').value;
+      const mode = document.getElementById('goal-op-mode').value;
+      const amt = Math.max(0.01, Number(document.getElementById('goal-op-amount').value) || 0);
+      const note = document.getElementById('goal-op-note').value.trim();
+      const source = document.getElementById('goal-op-source').value;
+      const today = new Date().toISOString().slice(0, 10);
+      const goal = (state.goals || []).find(g => g.id === id);
+      if (!goal) return;
+      if (!state.goalsHistory) state.goalsHistory = [];
+
+      if (mode === 'add') {
+        goal.saved = Math.round(((Number(goal.saved) || 0) + amt) * 100) / 100;
+        if (source === 'salary') {
+          const equivUah = Math.round(amt * getCurrencyRate(goal.currency));
+          const mData = getMonthData(state.currentMonth);
+          mData.savedThisMonth = (Number(mData.savedThisMonth) || 0) + equivUah;
+          state.goalsHistory.unshift({
+            id: 'gh' + Date.now(), type: 'add', date: today,
+            text: `«${goal.name}» (із ЗП ${formatMonthUk(state.currentMonth)}): +${fmtGoalMoney(amt, goal.currency)}${note ? ' — ' + note : ''}`
+          });
+        } else {
+          state.goalsHistory.unshift({
+            id: 'gh' + Date.now(), type: 'add', date: today,
+            text: `«${goal.name}» (Інше: ${note || 'додатковий дохід'}): +${fmtGoalMoney(amt, goal.currency)}`
+          });
+        }
+        showToast('Ціль поповнено');
+      } else {
+        if ((Number(goal.saved) || 0) < amt) { showToast('Недостатньо коштів на цій цілі'); return; }
+        goal.saved = Math.round((goal.saved - amt) * 100) / 100;
+        state.goalsHistory.unshift({
+          id: 'gh' + Date.now(), type: 'withdraw', date: today,
+          text: `«${goal.name}»: -${fmtGoalMoney(amt, goal.currency)}${note ? ' — ' + note : ''}`
+        });
+        showToast('Кошти знято з цілі');
+      }
+
+      toggleModal('modal-goal-op', false);
+      saveState(); renderAll();
+    });
+
+    document.addEventListener('click', (e) => {
+      const editGoal = e.target.closest('[data-edit-goal]');
+      if (editGoal) {
+        const g = (state.goals || []).find(x => x.id === editGoal.dataset.editGoal);
+        if (g) {
+          document.getElementById('goal-id').value = g.id;
+          document.getElementById('goal-name').value = g.name;
+          document.getElementById('goal-target').value = g.target;
+          document.getElementById('goal-deadline').value = g.deadline || '';
+          document.getElementById('goal-note').value = g.note || '';
+          populateGoalCurrencySelect(g.currency || 'UAH');
+          document.getElementById('modal-goal-title').textContent = 'Редагувати ціль';
+          toggleModal('modal-goal', true);
+        }
+        return;
+      }
+      const delGoal = e.target.closest('[data-del-goal]');
+      if (delGoal) {
+        state.goals = (state.goals || []).filter(x => x.id !== delGoal.dataset.delGoal);
+        saveState(); renderAll(); showToast('Ціль видалено');
+        return;
+      }
+      const addGoal = e.target.closest('[data-goal-add]');
+      if (addGoal) {
+        const g = (state.goals || []).find(x => x.id === addGoal.dataset.goalAdd);
+        if (g) {
+          document.getElementById('form-goal-op').reset();
+          document.getElementById('goal-op-id').value = g.id;
+          document.getElementById('goal-op-mode').value = 'add';
+          document.getElementById('goal-op-title').textContent = `Поповнити «${g.name}»`;
+          document.getElementById('goal-op-amount-label').textContent = `Сума (${g.currency || 'UAH'})`;
+          const submitBtn = document.getElementById('goal-op-submit');
+          submitBtn.className = 'px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold';
+          submitBtn.textContent = 'Поповнити';
+          updateGoalOpFreeHint();
+          toggleModal('modal-goal-op', true);
+        }
+        return;
+      }
+      const wdGoal = e.target.closest('[data-goal-withdraw]');
+      if (wdGoal) {
+        const g = (state.goals || []).find(x => x.id === wdGoal.dataset.goalWithdraw);
+        if (g) {
+          document.getElementById('form-goal-op').reset();
+          document.getElementById('goal-op-id').value = g.id;
+          document.getElementById('goal-op-mode').value = 'withdraw';
+          document.getElementById('goal-op-title').textContent = `Зняти з «${g.name}»`;
+          document.getElementById('goal-op-amount-label').textContent = `Сума (${g.currency || 'UAH'})`;
+          const submitBtn = document.getElementById('goal-op-submit');
+          submitBtn.className = 'px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold';
+          submitBtn.textContent = 'Зняти';
+          updateGoalOpFreeHint();
+          toggleModal('modal-goal-op', true);
+        }
+        return;
+      }
     });
 
     // Google Sheets
