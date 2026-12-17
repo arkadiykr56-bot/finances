@@ -759,7 +759,10 @@ function doPost(e) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName('DB');
   if (!sheet) sheet = ss.insertSheet('DB');
-  const payload = e.postData.contents;
+  const payload = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+  if (payload.length > 49000) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'Дані перевищують ліміт 50000 символів' })).setMimeType(ContentService.MimeType.JSON);
+  }
   sheet.getRange('A1').setValue(payload);
 
   try {
@@ -869,24 +872,51 @@ function doPost(e) {
       el.title = text || short;
     }
 
+    function buildCloudUrl(baseUrl) {
+      const sep = baseUrl.includes('?') ? '&' : '?';
+      return `${baseUrl}${sep}t=${Date.now()}`;
+    }
+
+    function mergeCloudState(data) {
+      const prevUrl = state.gsheetUrl;
+      state = {
+        ...structuredClone(DEFAULT_STATE),
+        ...state,
+        ...data,
+        gsheetUrl: data.gsheetUrl || prevUrl || DEFAULT_GSHEET_URL,
+        goals: Array.isArray(data.goals) ? data.goals : (state.goals || []),
+        goalsHistory: Array.isArray(data.goalsHistory) ? data.goalsHistory : (state.goalsHistory || [])
+      };
+    }
+
     async function pushToCloud(silent) {
       if (!state.gsheetUrl || !state.gsheetUrl.startsWith('https://')) {
         updateCloudBadge('off', 'Автозбереження: не підключено');
         return;
       }
       updateCloudBadge('saving', 'Збереження в таблицю...');
+      const payload = JSON.stringify(state);
       try {
-        await fetch(state.gsheetUrl, {
+        const res = await fetch(state.gsheetUrl, {
           method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain' },
-          body: JSON.stringify(state)
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payload
         });
-        updateCloudBadge('ok', 'Автозбережено в хмару');
-        if (!silent) showToast('Дані відправлено в Google Таблицю');
+        const text = await res.text();
+        let json = null;
+        try { json = JSON.parse(text); } catch (e) {}
+        if (res.ok && json && json.ok) {
+          updateCloudBadge('ok', 'Автозбережено в хмару');
+          if (!silent) showToast('Дані успішно збережено в Google Таблицю');
+        } else {
+          const msg = (json && json.error) ? json.error : 'Перевірте доступ «Усі» у розгортанні Apps Script';
+          updateCloudBadge('err', msg);
+          if (!silent) showToast('Помилка збереження: ' + msg);
+        }
       } catch (err) {
-        updateCloudBadge('err', 'Помилка автозбереження');
-        if (!silent) showToast('Не вдалося з’єднатися з Google Таблицею');
+        updateCloudBadge('err', 'Помилка з’єднання з Google Таблицею');
+        if (!silent) showToast('Не вдалося зберегти. Перевірте URL і доступ «Усі» в Apps Script');
       }
     }
 
@@ -2061,12 +2091,29 @@ function doPost(e) {
         document.getElementById('input-gsheet-url').value = state.gsheetUrl || '';
         toggleModal('modal-gsheet', true); showToast('Вкажіть URL Google Таблиці'); return;
       }
+      updateCloudBadge('saving', 'Завантаження...');
       try {
-        const res = await fetch(state.gsheetUrl);
-        const data = await res.json();
-        if (data && data.months) { state = { ...state, ...data }; saveState(); renderAll(); showToast('Дані оновлено з Google Таблиці'); }
-        else showToast('У таблиці ще немає збережених даних');
-      } catch (err) { showToast('Помилка завантаження з Google Таблиці'); }
+        const res = await fetch(buildCloudUrl(state.gsheetUrl), { redirect: 'follow' });
+        const text = await res.text();
+        let data = null;
+        try { data = JSON.parse(text); } catch (e) {}
+        if (data && data.months) {
+          mergeCloudState(data);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+          renderAll();
+          updateCloudBadge('ok', 'Оновлено з хмари');
+          showToast('Дані оновлено з Google Таблиці');
+        } else if (data && Object.keys(data).length === 0) {
+          updateCloudBadge('ok', 'Таблиця підключена (поки порожня)');
+          showToast('У таблиці ще немає збережених даних');
+        } else {
+          updateCloudBadge('err', 'Невірна відповідь таблиці');
+          showToast('Помилка: перевірте доступ «Усі» у розгортанні Apps Script');
+        }
+      } catch (err) {
+        updateCloudBadge('err', 'Помилка завантаження');
+        showToast('Помилка завантаження з Google Таблиці');
+      }
     });
 
     // Export CSV
@@ -2270,15 +2317,21 @@ function doPost(e) {
       if (state.gsheetUrl && state.gsheetUrl.startsWith('https://')) {
         updateCloudBadge('saving', 'Синхронізація...');
         try {
-          const res = await fetch(state.gsheetUrl);
-          const data = await res.json();
+          const res = await fetch(buildCloudUrl(state.gsheetUrl), { redirect: 'follow' });
+          const text = await res.text();
+          let data = null;
+          try { data = JSON.parse(text); } catch (e) {}
           if (data && data.months) {
-            state = { ...state, ...data };
+            mergeCloudState(data);
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
             renderAll();
             checkLockScreen();
+            updateCloudBadge('ok', 'Синхронізовано з хмарою');
+          } else if (data && Object.keys(data).length === 0) {
+            updateCloudBadge('ok', 'Підключено (таблиця порожня)');
+          } else {
+            updateCloudBadge('err', 'Перевірте доступ «Усі» в Apps Script');
           }
-          updateCloudBadge('ok', 'Автозбережено в хмару');
         } catch (err) {
           updateCloudBadge('err', 'Офлайн (локальна копія)');
         }
